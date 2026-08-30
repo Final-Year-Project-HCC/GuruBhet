@@ -1,0 +1,136 @@
+services:
+  # --- INFRASTRUCTURE ---
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - gurubhet-network
+    # NOTE: no host port published — only reachable from other containers.
+
+  livekit:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 7880 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    ports:
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+    volumes:
+      - ./livekit.prod.yaml:/etc/livekit.yaml:ro
+    networks:
+      - gurubhet-network
+    # Port 7880 (signaling/API) is NOT published to the host — Caddy reverse
+    # proxies live.gurubhet.tech -> livekit:7880 over the internal network.
+
+  # --- FASTAPI BACKEND ---
+  api:
+    image: ghcr.io/final-year-project-hcc/gurubhet-api:latest
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'
+    depends_on:
+      redis:
+        condition: service_healthy
+      livekit:
+        condition: service_healthy
+    networks:
+      - gurubhet-network
+
+  worker:
+    image: ghcr.io/final-year-project-hcc/gurubhet-api:latest
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    command: celery -A app.celery worker --loglevel=info
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    networks:
+      - gurubhet-network
+
+  beat:
+    image: ghcr.io/final-year-project-hcc/gurubhet-api:latest
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    command: celery -A app.celery beat --loglevel=info
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - gurubhet-network
+
+  flower:
+    image: ghcr.io/final-year-project-hcc/gurubhet-api:latest
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    command: celery -A app.celery flower --port=5555 --broker=redis://redis:6379/1
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - gurubhet-network
+    # No host port published — Caddy reverse proxies tasks.gurubhet.tech and
+    # adds basic auth in front of it (see Caddyfile).
+
+  # --- FRONTEND APPS (pre-built images from GHCR, see .github/workflows/deploy.yml) ---
+  student-app:
+    image: ghcr.io/final-year-project-hcc/gurubhet-student:latest
+    restart: unless-stopped
+    networks:
+      - gurubhet-network
+
+  teacher-app:
+    image: ghcr.io/final-year-project-hcc/gurubhet-teacher:latest
+    restart: unless-stopped
+    networks:
+      - gurubhet-network
+
+  staff-app:
+    image: ghcr.io/final-year-project-hcc/gurubhet-staff:latest
+    restart: unless-stopped
+    networks:
+      - gurubhet-network
+
+  # --- REVERSE PROXY / TLS ---
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - student-app
+      - teacher-app
+      - staff-app
+      - flower
+      - livekit
+    networks:
+      - gurubhet-network
+
+networks:
+  gurubhet-network:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

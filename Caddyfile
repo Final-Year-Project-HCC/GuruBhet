@@ -1,0 +1,28 @@
+gurubhet.tech {
+	reverse_proxy student-app:3000
+}
+
+api.gurubhet.tech {
+	reverse_proxy api:8000
+}
+
+teacher.gurubhet.tech {
+	reverse_proxy teacher-app:3001
+}
+
+staff.gurubhet.tech {
+	reverse_proxy staff-app:3002
+}
+
+live.gurubhet.tech {
+	reverse_proxy livekit:7880
+}
+
+tasks.gurubhet.tech {
+	basicauth {
+		# Generate with: docker run --rm caddy caddy hash-password
+		# Replace the username and hash below before starting the stack.
+		admin REPLACE_WITH_BCRYPT_HASH
+	}
+	reverse_proxy flower:5555
+}
