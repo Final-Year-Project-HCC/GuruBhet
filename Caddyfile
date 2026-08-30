@@ -7,11 +7,11 @@ api.gurubhet.tech {
 }
 
 teacher.gurubhet.tech {
-	reverse_proxy teacher-app:3001
+	reverse_proxy teacher-app:3000
 }
 
 staff.gurubhet.tech {
-	reverse_proxy staff-app:3002
+	reverse_proxy staff-app:3000
 }
 
 live.gurubhet.tech {
