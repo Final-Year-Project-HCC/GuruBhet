@@ -1,5 +1,4 @@
 *.env
-.env.prod
 backend/notes.txt
 backend/.venv
 Frontend/shared_keys/
@@ -7,8 +6,6 @@ livekit.yaml
 livekit.prod.yaml
 docker-compose.local.yml
 *.md
-!setup_docs.md
-!azure_vps_setup.md
 *.dev
 
 # Local test artifacts and caches

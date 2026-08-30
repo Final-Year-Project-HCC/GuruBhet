@@ -6,7 +6,7 @@ bind_addresses:
 keys:
   # Generate a fresh key/secret pair, e.g.:
   #   docker run --rm livekit/livekit-server generate-keys
-  # Use the SAME pair for LIVEKIT_API_KEY / LIVEKIT_API_SECRET in .env.prod.
+  # Use the SAME pair for LIVEKIT_API_KEY / LIVEKIT_API_SECRET in .env.
   REPLACE_WITH_NEW_LIVEKIT_API_KEY: "REPLACE_WITH_NEW_LIVEKIT_API_SECRET"
 rtc:
   tcp_port: 7881
