@@ -3,7 +3,6 @@ backend/notes.txt
 backend/.venv
 Frontend/shared_keys/
 livekit.yaml
-livekit.prod.yaml
 docker-compose.local.yml
 *.md
 *.dev

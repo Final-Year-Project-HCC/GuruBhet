@@ -1,0 +1,27 @@
+# Copy this file to livekit.yaml on the VPS and fill in the webhook key ID.
+# livekit.yaml is git-ignored — never commit it with real values.
+#
+# The actual API key/secret PAIR is NOT stored in this file. It's read from
+# LIVEKIT_API_KEY / LIVEKIT_API_SECRET in .env and injected at container
+# start via the LIVEKIT_KEYS environment variable in docker-compose.yml
+# (Compose auto-substitutes ${LIVEKIT_API_KEY}/${LIVEKIT_API_SECRET} from the
+# .env file sitting next to docker-compose.yml).
+#
+# Generate a fresh key/secret pair with:
+#   docker run --rm livekit/livekit-server generate-keys
+# then put both values into .env — nowhere else.
+port: 7880
+bind_addresses:
+  - "0.0.0.0"
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: true
+webhook:
+  # This is the key ID (not the secret), so it's fine to keep here — it
+  # must match LIVEKIT_API_KEY in .env so LiveKit signs webhooks with the
+  # right key.
+  api_key: "REPLACE_WITH_LIVEKIT_API_KEY"
+  urls:
+    - "http://api:8000/api/v1/livekit/webhook"
